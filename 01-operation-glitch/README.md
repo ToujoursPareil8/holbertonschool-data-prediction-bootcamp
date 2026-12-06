@@ -68,7 +68,7 @@ Dans VS Code (extensions Python et Jupyter), ouvrez le fichier `.ipynb`, puis ch
 
 ## MongoDB (développement local)
 
-Le fichier `docker-compose.yml`, à la racine du dépôt, fournit une instance MongoDB accessible sur `mongodb://localhost:27017`. Il est réservé au développement local. Docker doit être démarré.
+Le fichier `docker-compose.yml`, à la racine du projet (`01-operation-glitch`), fournit une instance MongoDB accessible sur `mongodb://localhost:27017`. Il est réservé au développement local. Docker doit être démarré.
 
 ```bash
 docker compose up -d     # démarrer
@@ -80,15 +80,15 @@ docker compose down      # arrêter (les données sont conservées)
 
 ```
 holbertonschool-data-prediction-bootcamp/
-├── docker-compose.yml                  # fourni - MongoDB local de développement
 └── 01-operation-glitch/
     ├── data/
     │   ├── retro_games_corrupted.csv   # fourni - à conserver intact
-    │   └── clean_games.csv             # à générer
+    │   └── clean_games.csv             # généré par le notebook
     ├── notebooks/
     │   └── 01_data_cleaning.ipynb
     ├── assets/
-    │   └── captures/
+    │   └── captures/                   # captures MongoDB Compass
+    ├── docker-compose.yml              # fourni - MongoDB local de développement
     ├── .gitignore
     ├── requirements.txt
     ├── README.md
