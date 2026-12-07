@@ -1,0 +1,12 @@
+# Étape 1 : MongoDB uniquement (backend et frontend seront ajoutés plus tard).
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"   # accessible uniquement depuis le poste local
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  mongo_data:
