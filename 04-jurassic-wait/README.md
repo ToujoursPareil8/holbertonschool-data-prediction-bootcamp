@@ -14,7 +14,7 @@ Ce dépôt contient pour l'instant le pipeline de données (`model_pipeline/`) e
 │   ├── data/dictionnaire_donnees.md
 │   ├── notebook_pipeline.ipynb
 │   └── requirements.txt
-├── backend/                  # à venir
+├── backend/                  # API FastAPI (main.py), modèle (assets/), tests/
 └── frontend/                 # à venir
 ```
 
@@ -53,6 +53,25 @@ Pour l'arrêter : `docker compose down` (les données sont conservées ; `docker
 ## Ouvrir le notebook
 
 Ouvrir `model_pipeline/notebook_pipeline.ipynb`, choisir le noyau **Python (jurassic-wait)** (ou l'interpréteur `model_pipeline/.venv`), puis exécuter toutes les cellules : elles affichent les versions des bibliothèques et `Connexion MongoDB : OK`.
+
+## API et journal des prédictions
+
+```bash
+python -m venv backend/.venv
+source backend/.venv/bin/activate          # Windows : backend\.venv\Scriptsctivate
+python -m pip install -r backend/requirements.txt
+docker compose up -d mongo
+uvicorn backend.main:app --reload          # depuis 04-jurassic-wait/
+python -m pytest                           # tests (MongoDB non requis)
+```
+
+`POST /predict` reçoit `day_of_week`, `hour` (9-20), `weather` (Sunny, Cloudy, Rainy, Storm) et `is_school_holiday` (0/1), et renvoie `predictions` (une estimation en minutes par attraction), `model_name` et `model_version`. Le modèle est chargé une seule fois au démarrage.
+
+**Journal.** Chaque réponse 200 écrit un document dans `jurassic_park.prediction_logs` (collection distincte de `historical_waits`) : `input`, `predictions`, `model_name`, `model_version` et `timestamp_utc` (date BSON, UTC). Les mêmes valeurs que la réponse HTTP sont stockées ; ni IP, ni en-têtes, ni identité. Une requête invalide (422) n'est pas journalisée. La connexion se configure par `MONGO_URI` (`127.0.0.1` en local, `mongo` dans le réseau Docker).
+
+**Panne de MongoDB.** Si l'écriture du journal échoue, l'API renvoie **503** avec un message générique et aucune prédiction (pas de fausse réussite). Le détail technique n'est écrit que dans les logs du serveur ; la chaîne de connexion n'est jamais renvoyée au client. Dès que MongoDB revient, les requêtes suivantes fonctionnent à nouveau.
+
+**Ce que les logs permettent / ne permettent pas.** Ils tracent qui a demandé quoi (conditions), quand, avec quel modèle et quelle version, et quelles estimations ont été données (volume, répartition des conditions, dérive des demandes, comparaison de versions). Ils ne contiennent pas les temps d'attente réellement observés : sans cette valeur observée après la prédiction, on ne peut pas calculer une MAE de production ni savoir si les estimations étaient justes.
 
 ## Workflow Git
 
