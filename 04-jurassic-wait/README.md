@@ -58,7 +58,7 @@ Ouvrir `model_pipeline/notebook_pipeline.ipynb`, choisir le noyau **Python (jura
 
 ```bash
 python -m venv backend/.venv
-source backend/.venv/bin/activate          # Windows : backend\.venv\Scriptsctivate
+source backend/.venv/bin/activate          # Windows : backend\.venv\Scripts\activate
 python -m pip install -r backend/requirements.txt
 docker compose up -d mongo
 uvicorn backend.main:app --reload          # depuis 04-jurassic-wait/
