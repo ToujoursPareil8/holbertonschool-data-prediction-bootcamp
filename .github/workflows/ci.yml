@@ -1,0 +1,58 @@
+name: CI
+
+# Pull Requests vers develop, preprod ou main, pour les changements de 04-jurassic-wait.
+# Aucun secret ni service cloud : les tests utilisent une collection MongoDB simulée et l'artefact versionné.
+on:
+  pull_request:
+    branches: [develop, preprod, main]
+    paths:
+      - "04-jurassic-wait/**"
+      - ".github/workflows/ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Tests backend (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 04-jurassic-wait
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: 04-jurassic-wait/backend/requirements.txt
+      - name: Installer les dépendances
+        run: python -m pip install -r backend/requirements.txt
+      - name: Lancer les tests
+        run: python -m pytest -q
+
+  frontend-build:
+    name: Build frontend (Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 04-jurassic-wait/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: 04-jurassic-wait/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  compose-config:
+    name: Validation de docker-compose.yml
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 04-jurassic-wait
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
