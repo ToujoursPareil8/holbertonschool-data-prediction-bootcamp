@@ -78,3 +78,42 @@ def test_mongodb_down_returns_503_without_leaking_secrets(client):
     assert "predictions" not in response.json()          # aucune fausse réussite
     assert response.json()["detail"]
     assert "secret" not in response.text and "mongodb://" not in response.text
+
+
+def test_logged_document_has_only_expected_fields_and_no_personal_data(client):
+    logs = use(FakeCollection())
+    client.post("/predict", json=CONDITIONS, headers={"Authorization": "Bearer secret", "Cookie": "sid=1"})
+
+    assert len(logs.documents) == 1
+    doc = logs.documents[0]
+    assert set(doc) == {"input", "predictions", "model_name", "model_version", "timestamp_utc"}
+    assert set(doc["input"]) == set(CONDITIONS)
+    forbidden = {"ip", "client_ip", "email", "name", "user_id", "geolocation", "authorization", "cookie", "headers"}
+    assert not forbidden.intersection(doc)
+    assert "secret" not in str(doc) and "sid=1" not in str(doc)
+
+
+class FlakyCollection:
+    """Échoue tant que la base est « en panne », puis enregistre une fois rétablie."""
+
+    def __init__(self):
+        self.up = False
+        self.documents = []
+
+    def insert_one(self, document):
+        if not self.up:
+            raise ServerSelectionTimeoutError("mongodb://secret_user:secret_pwd@mongo:27017 injoignable")
+        self.documents.append(document)
+
+
+def test_api_recovers_when_mongodb_comes_back(client):
+    logs = use(FlakyCollection())
+
+    down = client.post("/predict", json=CONDITIONS)
+    assert down.status_code == 503 and logs.documents == []
+
+    logs.up = True
+    back = client.post("/predict", json=CONDITIONS)
+    assert back.status_code == 200
+    assert len(logs.documents) == 1
+    assert logs.documents[0]["predictions"] == back.json()["predictions"]
