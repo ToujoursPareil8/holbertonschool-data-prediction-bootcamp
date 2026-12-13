@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --color-jungle-950: #0b1a12;
+  --color-jungle-900: #10261a;
+  --color-jungle-800: #173826;
+  --color-jungle-700: #1f4d34;
+  --color-amber-glow: #f5b83d;
+}
+
+body {
+  @apply bg-jungle-950 text-stone-100 antialiased;
+}
